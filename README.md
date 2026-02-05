@@ -177,9 +177,9 @@ Clean CSV export
 
 Ready for NLP preprocessing
 
-```bash
-
 ## 🔄 Text Preprocessing Pipeline
+
+```bash
 
 The following steps are applied to movie descriptions:
 
