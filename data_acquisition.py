@@ -20,14 +20,15 @@ if not API_KEY:
     )
 
 
-def fetch_top_rated_movies(pages=100):
+def fetch_top_rated_movies(pages=10):
     #1. Fetch genre mapping:
     genre_resp = requests.get(f"{BASE_URL}/genre/movie/list",
                             params={"api_key": API_KEY, "language": "en-US"})
 
-    print(genre_resp.raise_for_status())
+    # print(genre_resp.raise_for_status())
     # print(genre_resp.json())
     # print("\n")
+
     genres_json = genre_resp.json().get("genres", [])
     # print(genres_json)
 
@@ -114,10 +115,12 @@ def fetch_top_rated_movies(pages=100):
             continue
 
         data = resp.json()
+
         # print("\n")
         # print(data)
         # print("\n")
         # print(data.get("results",[]))          # "results":[{"adult":false,"backdrop_path":"/pNjh59JSxChQktamG3LMp9ZoQzp.jpg","genre_ids":[18,80],"id":278, ....]
+        
         for movie in data.get("results",[]):    #movie = [{"adult":false,"backdrop_path":"/pNjh59JSxChQktamG3LMp9ZoQzp.jpg","genre_ids":[18,80],"id":278, ....]
             titles.append(movie.get("title",""))     #[{.....,"title":"The Shawshank Redemption",....}]
             overviews.append(movie.get("overview", ""))    #[{.....,"overview":"Batman raises the stakes in his war on crime. With the help of Lt. Jim Gordon and District Attorney Harvey Dent, Batman sets out to dismantle the remaining criminal organizations that plague the streets. The partnership proves to be effective, but they soon find themselves prey to a reign of chaos unleashed by a rising criminal mastermind known to the terrified citizens of Gotham as the Joker.",....}]
@@ -125,8 +128,10 @@ def fetch_top_rated_movies(pages=100):
 
             # Convert genre_ids to names
             ids = movie.get("genre_ids", [])         #[{....,"genre_ids":[18,80],....}]
+           
             # print("\n")
             # print(ids)
+           
             names = [genre_map.get(i, f"Unknown({i})") for i in ids]
             genre_names.append(", ".join(names))
 
@@ -140,6 +145,7 @@ def fetch_top_rated_movies(pages=100):
         "genre": genre_names
     }) 
 
-    return df       
+    df.to_csv('tmdb_dataset.csv', index=False)
 
+    return df       
 

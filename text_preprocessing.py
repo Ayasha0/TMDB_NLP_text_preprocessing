@@ -1,38 +1,92 @@
+# ================================
+# IMPORT LIBRARIES
+# ================================
+
 import re
 import string
+import pandas as pd
 import nltk
-from bs4 import BeautifulSoup
+import contractions
+import emoji
+import spacy
+
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
-from nltk.stem import PorterStemmer, WordNetLemmatizer
 from autocorrect import Speller
-import emoji
 
-# Download required NLTK data (only once)
+
+"""
+Raw Text
+   ↓
+Lowercase
+   ↓
+HTML / URL Removal
+   ↓
+Contractions
+   ↓
+Punctuation / Emoji
+   ↓
+Tokenize
+   ↓
+Chat Expansion
+   ↓
+Spell Check
+   ↓
+Stopwords
+   ↓
+Lemmatization
+   ↓
+Final Clean Text
+
+"""
+
+# ================================
+# DOWNLOAD NLTK DATA (ONCE)
+# ================================
+
 nltk.download("punkt")
 nltk.download("stopwords")
-nltk.download("wordnet")
-nltk.download("omw-1.4")
+
+
+# ================================
+# LOAD SPACY MODEL (ONLY ONCE)
+# ================================
+
+# Run once if needed:
+# python -m spacy download en_core_web_sm
+
+nlp = spacy.load("en_core_web_sm")
 
 '''
-unkt → needed for tokenization (splitting text into words).
-
-stopwords → list of common English words to remove ("is, the, and").
-
-wordnet and omw-1.4 → needed for lemmatization (e.g. “better” → “good”).
+spaCy Model provides:
+- Tokenization
+- POS tagging
+- Lemmatization
+- Stopwords
 '''
 
-print(stopwords.words("english"))        #['a', 'about', 'above', 'after',...]
-stop_words = set(stopwords.words("english"))     #stop_words = {'had', 'through', 'but', 'just', "you've",...}
-print("\n")
-print(stop_words)  
 
-ps = PorterStemmer()
-lemmatizer = WordNetLemmatizer()
+# ================================
+# INITIALIZE TOOLS
+# ================================
+
+# NLTK Stopwords
+stop_words = set(stopwords.words("english"))
+
+# Spelling Corrector
 spell = Speller(lang="en")
 
 
-# Optional chat/abbreviations dictionary
+# Custom Stopwords (Domain-specific)
+custom_stopwords = set([
+    "movie", "film", "story", "character", "scene"
+])
+
+
+# ================================
+# CHAT / ABBREVIATION DICTIONARY
+# ================================
+
 chat_dict = {
     "u": "you",
     "r": "are",
@@ -42,74 +96,107 @@ chat_dict = {
     "btw": "by the way",
     "gr8": "great",
     "b4": "before",
-    "l8r": "later",
-    # Add more as needed
+    "l8r": "later"
 }
 
 
-def preprocess_text(text: str) -> str:
-    """Clean and preprocess a text string step by step."""
+# ================================
+# PREPROCESSING FUNCTION
+# ================================
 
-    #1. Lowercasing
+def preprocess_text(text: str) -> str:
+    """
+    Clean and preprocess TMDB movie descriptions
+    for NLP / ML tasks.
+    """
+
+    # --------------------------------
+    # 1. Convert to String (Safety)
+    # --------------------------------
+    text = str(text)
+
+    # --------------------------------
+    # 2. Lowercase
+    # --------------------------------
     text = text.lower()
 
-    #2. Remove HTML tags
-    text = BeautifulSoup(text, 'html.parser').get_text()
+    # --------------------------------
+    # 3. Remove HTML Tags
+    # --------------------------------
+    text = re.sub(r"<.*?>", "", text)
 
-    #3. Remove URLs
-    text = re.sub(r"http\S+|www\S+|https\S+","",text)
+    # --------------------------------
+    # 4. Remove URLs
+    # --------------------------------
+    text = re.sub(r"http\S+|www\S+|https\S+", "", text)
 
-    #4. Remove punctuation
-    text = text.translate(str.maketrans("","", string.punctuation))   
+    # --------------------------------
+    # 5. Expand Contractions
+    # --------------------------------
+    text = contractions.fix(text)
 
-    '''
-    str.maketrans(x, y, z) builds a translation table that tells Python how to replace characters.
+    # --------------------------------
+    # 6. Remove Punctuation
+    # --------------------------------
+    text = text.translate(
+        str.maketrans("", "", string.punctuation)
+    )
 
-    x = characters to replace
-    y = characters to replace them with
-    z = characters to remove
-    '''
+    # --------------------------------
+    # 7. Remove Emojis
+    # --------------------------------
+    text = emoji.replace_emoji(text, replace="")
 
-    #5. Remove emojis
-    text = emoji.replace_emoji(text, replace='')
+    # --------------------------------
+    # 8. Remove Extra Spaces
+    # --------------------------------
+    text = re.sub(r"\s+", " ", text).strip()
 
-    #6. tokenize
-    tokens = nltk.word_tokenize(text)
+    # --------------------------------
+    # 9. Tokenization (NLTK)
+    # --------------------------------
+    tokens = word_tokenize(text)
 
-    #7. Replace chat/abbreviations
-    tokens = [chat_dict.get(word, word) for word in tokens]
-    
-    '''
-    tokens = ["u", "r", "gr8", "movie"] and chat_dict = {"u": "you", "r": "are", "gr8": "great"} => tokens = ['you','are','great','movie']
-    chat_dict.get(word, word) => chat_dict.get(key, default)
+    # --------------------------------
+    # 10. Replace Chat Abbreviations
+    # --------------------------------
+    tokens = [
+        chat_dict.get(word, word)
+        for word in tokens
+    ]
 
-    1. key → the thing you want to look up in the dictionary.
-    2. default → what you want returned if that key doesn’t exist.
+    # --------------------------------
+    # 11. Spelling Correction
+    # --------------------------------
+    tokens = [
+        spell(word)
+        for word in tokens
+    ]
 
-    .get(key, default) is a Python dictionary method. It says:
-    =>Hey Python, give me dict[key]/corresponding value if the key exists. Otherwise, give me default value. 
+    # --------------------------------
+    # 12. Remove Stopwords & Short Words
+    # --------------------------------
+    tokens = [
+        word for word in tokens
+        if word not in stop_words
+        and word not in custom_stopwords
+        and len(word) > 2
+        and not word.isdigit()
+    ]
 
-    '''
+    # --------------------------------
+    # 13. spaCy Lemmatization
+    # --------------------------------
+    doc = nlp(" ".join(tokens))
 
-    #8. Spelling Correction
-    tokens = [spell(word) for word in tokens]
+    tokens = [
+        token.lemma_
+        for token in doc
+    ]
 
-    #9. remove stopwords
-    tokens = [word for word in tokens if word not in stop_words]
+    # --------------------------------
+    # 14. Rejoin Tokens
+    # --------------------------------
+    clean_text = " ".join(tokens)
 
-    '''
-    #tokens = ["this", "is", "a", "movie", "about", "dogs"]
-    #stop_words = ("is", "a", "the", "and"...)
-
-    This line says:
-    👉 Keep only the words that are not in stop_words.
-    '''
-
-    #10. lemmatization
-    tokens = [lemmatizer.lemmatize(word) for word in tokens]
-
-    #11. Stemming
-    tokens = [ps.stem(word) for word in tokens]
-
-    return " ".join(tokens)
-    #" ".join(["love", "dog", "play", "park"]) becomes "love dog play park"
+    return clean_text
