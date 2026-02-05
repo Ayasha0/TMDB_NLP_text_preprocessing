@@ -42,13 +42,13 @@ tmdb/
 
 👇
 
-📥 Data Collection (TMDB API Integration)
+## 📥 Data Collection (TMDB API Integration)
 
 This project uses the TMDB (The Movie Database) API to fetch top-rated movie data, including titles, descriptions, and genres.
 
 The data is collected using the requests library and stored in a CSV file for further preprocessing.
 
-🔐 Environment Setup
+### 🔐 Environment Setup
 
 To keep the API key secure, this project uses a .env file.
 
@@ -60,7 +60,7 @@ TMDB_BASE_URL=https://api.themoviedb.org/3
 
 ⚠️ Do NOT upload your .env file to GitHub. It is ignored using .gitignore.
 
-📡 How Data is Fetched
+### 📡 How Data is Fetched
 
 The function fetch_top_rated_movies() performs the following steps:
 
@@ -96,13 +96,13 @@ Sends request to /movie/top_rated
 
 Extracts:
 
-Movie title
+1. Movie title
 
-Movie overview
+2. Movie overview
 
-Genre IDs
+3. Genre IDs
 
-Converts genre IDs to names
+#### Converts genre IDs to names
 
 Appends data to lists
 
@@ -128,7 +128,7 @@ The dataset is saved as:
 
 tmdb_dataset.csv
 
-📁 Output File
+### 📁 Output File
 
 The final dataset is stored as:
 ```bash
@@ -163,7 +163,7 @@ df = fetch_top_rated_movies(pages=20)
 
 This will fetch approximately 400 movies.
 
-✅ Benefits of This Approach
+### ✅ Benefits of This Approach
 
 Secure API key handling using .env
 
